@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Dalamud.NET.Sdk resolves compile-time references (Dalamud, FFXIVClientStructs,
+      # Lumina, ...) from a Dalamud dev installation and fails the build if it is missing.
+      # Fetch the official dev distribution into the default hooks path.
+      - name: Download Dalamud
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://goatcorp.github.io/dalamud-distrib/stg/latest.zip -OutFile latest.zip
+          $dev = Join-Path $env:APPDATA 'XIVLauncher\addon\Hooks\dev'
+          New-Item -ItemType Directory -Force -Path $dev | Out-Null
+          Expand-Archive -Path latest.zip -DestinationPath $dev -Force
+
+      - name: Build
+        run: dotnet build NOTED.sln -c Release
+
+      # Exclude the nested NOTED folder: DalamudPackager emits its own latest.zip there
+      # as a build byproduct; the distributable zip should hold only the plugin output.
+      - name: Package output
+        shell: pwsh
+        run: Get-ChildItem NOTED/bin/x64/Release -Exclude 'NOTED' | Compress-Archive -DestinationPath ffxiv-noted.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ffxiv-noted
+          path: ffxiv-noted.zip
