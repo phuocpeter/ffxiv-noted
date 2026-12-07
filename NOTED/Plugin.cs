@@ -88,6 +88,18 @@ namespace NOTED
 
             Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString() ?? "1.8.0.0";
 
+            Settings = Settings.Load();
+
+            CreateWindows();
+
+            KeyboardHelper.Initialize();
+
+            SetupKeybinds();
+
+            // Subscribe to events and register commands only after everything above is initialized.
+            // Dalamud may run this constructor on a background thread while the UI keeps drawing;
+            // firing Draw/Update/commands earlier would expose half-built state (e.g. _noteWindow
+            // still null), causing NullReferenceExceptions during plugin load.
             UiBuilder.Draw += Draw;
             UiBuilder.OpenConfigUi += OpenConfigUi;
             Framework.Update += Update;
@@ -109,14 +121,6 @@ namespace NOTED
                     ShowInHelp = true
                 }
             );
-
-            Settings = Settings.Load();
-
-            CreateWindows();
-
-            KeyboardHelper.Initialize();
-
-            SetupKeybinds();
         }
 
         public void Dispose()

@@ -1,3 +1,7 @@
+# Unreleased
+- Added a sort button that sorts the duty list by name (A-Z / Z-A) or by game order ("No Duty" first, like in the new-note modal).
+- Fixed a NullReferenceException that could occur while the plugin was loading.
+
 # 1.8.0.0
 - Added support for Patch 7.5 and Dalamud API 15.
 

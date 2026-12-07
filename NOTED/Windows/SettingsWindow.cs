@@ -6,6 +6,7 @@ using Lumina.Excel;
 using Lumina.Excel.Sheets;
 using NOTED.Helpers;
 using NOTED.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -254,7 +255,7 @@ namespace NOTED.Windows
         {
             ImGui.BeginChild("##Buttons", new Vector2(150 * _scale, 39 * _scale), true);
             {
-                DrawHelper.Tab(1.2f);
+                DrawHelper.Tab(0.5f);
                 ImGui.PushFont(UiBuilder.IconFont);
                 if (ImGui.Button(FontAwesomeIcon.Plus.ToIconString()))
                 {
@@ -283,7 +284,7 @@ namespace NOTED.Windows
                 ImGui.PopFont();
                 DrawHelper.SetTooltip("Adds a new empty note");
 
-                ImGui.SameLine(); DrawHelper.Tab();
+                ImGui.SameLine(); DrawHelper.Tab(0.5f);
                 ImGui.PushFont(UiBuilder.IconFont);
                 if (ImGui.Button(FontAwesomeIcon.Download.ToIconString()))
                 {
@@ -291,6 +292,41 @@ namespace NOTED.Windows
                 }
                 ImGui.PopFont();
                 DrawHelper.SetTooltip("Imports a note from the clipboard");
+
+                if (Settings.Duties.Count > 1)
+                {
+                    ImGui.SameLine(); DrawHelper.Tab(0.5f);
+                    ImGui.PushFont(UiBuilder.IconFont);
+                    if (ImGui.Button(FontAwesomeIcon.SortAlphaDown.ToIconString()))
+                    {
+                        ImGui.OpenPopup("SortContext");
+                    }
+                    ImGui.PopFont();
+                    DrawHelper.SetTooltip("Sort the duty list by name or by game order");
+
+                    if (ImGui.BeginPopup("SortContext"))
+                    {
+                        if (ImGui.Selectable("Sort A-Z"))
+                        {
+                            SortDutiesByTitle(true);
+                            ImGui.CloseCurrentPopup();
+                        }
+
+                        if (ImGui.Selectable("Sort Z-A"))
+                        {
+                            SortDutiesByTitle(false);
+                            ImGui.CloseCurrentPopup();
+                        }
+
+                        if (ImGui.Selectable("Sort Game Order"))
+                        {
+                            SortDutiesByGameOrder();
+                            ImGui.CloseCurrentPopup();
+                        }
+
+                        ImGui.EndPopup();
+                    }
+                }
             }
             ImGui.EndChild();
 
@@ -368,6 +404,28 @@ namespace NOTED.Windows
             ImGui.EndChild();
         }
 
+        private void SortDutiesByTitle(bool ascending)
+        {
+            if (Settings.Duties.Count < 2)
+            {
+                return;
+            }
+
+            ApplyDutyOrder(GetSortedDuties((a, b) => ascending
+                ? StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name)
+                : StringComparer.OrdinalIgnoreCase.Compare(b.Name, a.Name)));
+        }
+
+        private void SortDutiesByGameOrder()
+        {
+            if (Settings.Duties.Count < 2)
+            {
+                return;
+            }
+
+            ApplyDutyOrder(GetSortedDuties((a, b) => a.ID.CompareTo(b.ID)));
+        }
+
         private void ImportNoteFromClipboard()
         {
             string importString = ImGui.GetClipboardText();
@@ -423,6 +481,50 @@ namespace NOTED.Windows
                 }
             }
             ImGui.EndChild();
+        }
+
+        private List<Duty> GetSortedDuties(Comparison<Duty> comparer)
+        {
+            // "No Duty" stays pinned first, like in the new-note modal.
+            Duty? noDuty = null;
+            List<Duty> duties = new List<Duty>();
+
+            foreach (Duty duty in Settings.Duties.Values)
+            {
+                if (duty.ID == Plugin.NoDutyID())
+                {
+                    noDuty = duty;
+                }
+                else
+                {
+                    duties.Add(duty);
+                }
+            }
+
+            duties.Sort(comparer);
+
+            if (noDuty != null)
+            {
+                duties.Insert(0, noDuty);
+            }
+
+            return duties;
+        }
+
+        private void ApplyDutyOrder(List<Duty> duties)
+        {
+            // Rebuild the dictionary so the sorted order is what renders and serializes.
+            Dictionary<uint, Duty> sorted = new Dictionary<uint, Duty>();
+
+            foreach (Duty duty in duties)
+            {
+                sorted[duty.ID] = duty;
+            }
+
+            Settings.Duties = sorted;
+
+            Plugin.ForceUpdate();
+            Settings.Save(Settings);
         }
 
         private void DrawNoteList()
