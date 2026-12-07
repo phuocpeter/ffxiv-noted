@@ -31,6 +31,11 @@
 		<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
 	</PropertyGroup>
 
+    <!-- NuGet Dependencies -->
+	<ItemGroup>
+		<PackageReference Include="Markdig" Version="1.6.0" />
+	</ItemGroup>
+
 	<!-- Release Configuration -->
 	<PropertyGroup Condition="'$(Configuration)'=='Release'">
 		<Deterministic>true</Deterministic>

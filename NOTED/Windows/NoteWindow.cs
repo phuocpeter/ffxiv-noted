@@ -49,15 +49,22 @@ namespace NOTED.Windows
             string? text = Settings.Preview ? PreviewText : Note?.Text;
             if (text == null) { return; }
 
-            text = text.Replace("%", "%%");
-
-            ImGui.PushTextWrapPos(ImGui.GetWindowWidth());
-            ImGui.TextWrapped(text);
-            ImGui.PopTextWrapPos();
+            bool linkClicked;
+            if (Settings.RenderMarkdown)
+            {
+                linkClicked = MarkdownRenderer.Draw(text);
+            }
+            else
+            {
+                ImGui.PushTextWrapPos(ImGui.GetContentRegionMax().X);
+                ImGui.TextUnformatted(text);
+                ImGui.PopTextWrapPos();
+                linkClicked = false;
+            }
 
             if (ImGui.IsWindowHovered() || ImGui.IsItemHovered())
             {
-                if (ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+                if (ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !linkClicked)
                 {
                     if (Settings.ShiftLeftClickToSend && ImGui.IsKeyDown(ImGuiKey.LeftShift))
                     {

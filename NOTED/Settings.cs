@@ -21,6 +21,7 @@ namespace NOTED
         public bool LeftClickToCopy = true;
         public bool RightClickToEdit = true;
         public bool ShiftLeftClickToSend = true;
+        public bool RenderMarkdown = true;
         public Vector4 LockedBackgroundColor = new Vector4(0f, 0f, 0f, 0.25f);
         public Vector4 UnlockedBackgroundColor = new Vector4(0f, 0f, 0f, 0.75f);
 

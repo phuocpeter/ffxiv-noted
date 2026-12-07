@@ -127,6 +127,9 @@ namespace NOTED.Windows
             ImGui.Checkbox("Shift+Left Click to Send", ref Settings.ShiftLeftClickToSend);
             DrawHelper.SetTooltip("When enabled, shift + left clicking on a note will send it to the current chat channel.\nNote: Only the first 15 lines will be sent.");
 
+            ImGui.Checkbox("Render Markdown", ref Settings.RenderMarkdown);
+            DrawHelper.SetTooltip("When enabled, note contents are rendered as Markdown: headings, bold, italic, strikethrough, lists, quotes, code and links.");
+
             ImGui.NewLine();
             ImGui.ColorEdit4("Locked Color", ref Settings.LockedBackgroundColor, ImGuiColorEditFlags.NoInputs);
             ImGui.ColorEdit4("Unlocked Color", ref Settings.UnlockedBackgroundColor, ImGuiColorEditFlags.NoInputs);
